@@ -1,0 +1,22 @@
+{
+  "name": "media-evidence-mcp",
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Read-only local media evidence for MCP clients",
+  "bin": {
+    "media-evidence-mcp": "bin/server.mjs"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "license": "MIT",
+  "files": [
+    "bin",
+    "lib",
+    "README.md",
+    "LICENSE"
+  ]
+}
