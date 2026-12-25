@@ -81,3 +81,14 @@ Supported demuxers are explicit: MP4/MOV/M4A/M4V, MKV/WebM, WAV, MP3, Ogg/Opus, 
 `npm test` generates disposable, synthetic FFmpeg video, still-image and fixed-frequency audio fixtures locally. It checks measured frame PTS, WAV sample counts and concatenation, hashes, bounded seek/EOF, unsupported sources, symlink/junction and hardlink escape, malformed input and actual MCP stdio initialize/list/call with inline image/audio. No private media or API keys required. Real provider clients were not connected during tests.
 
 MIT licensed. Contributions, compatibility reports, and reproducible issue reports are welcome.
+
+**Directory pagination.** Call `list_media` again with the same root/path and its
+`nextCursor` until that value is null. An empty page with `scanning:true`
+is progress, not end-of-list. Each call reads at most 500 directory entries
+and checks at most 500 candidate paths; results are sorted by filename
+(JavaScript code-unit order, not locale). The server holds at most eight
+listings of 8,192 candidate names each; a larger directory returns an explicit
+capacity error rather than a partial success. Cursors are single use, expire
+after 60 seconds of inactivity and do not survive a restart. If a directory
+changes, restart the listing; detection uses filesystem metadata and is best
+effort. Entries are rechecked against the configured root before being returned.

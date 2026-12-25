@@ -21,11 +21,11 @@ const common={root,path:rel};
 const schema=(properties,required=[])=>({type:'object',additionalProperties:false,properties,required});
 const tools=[
   {name:'list_roots',description:'List configured root IDs and server limits; no absolute host paths are exposed.',inputSchema:schema({})},
-  {name:'list_media',description:'List a bounded immediate directory of approved local media files and subdirectories.',inputSchema:schema({...common,limit:{type:'integer',minimum:1,maximum:100}},['root'])},
+  {name:'list_media',description:'List a bounded immediate directory of approved local media files and subdirectories.',inputSchema:schema({...common,cursor:{type:'string',description:'Single-use nextCursor from the preceding page for this directory'},limit:{type:'integer',minimum:1,maximum:100}},['root'])},
   {name:'probe_media',description:'Read selected technical metadata and SHA-256 of the exact source snapshot.',inputSchema:schema(common,['root','path'])},
   {name:'read_frame',description:'Decode a still image or first eligible video frame at or after requested relative timestamp, with measured PTS and inline PNG.',inputSchema:schema({...common,at:{type:'number',minimum:0,maximum:600},maxEdge:{type:'integer',minimum:64,maximum:1024},inline:{type:'boolean',description:'Set false to return metadata and hash only'}},['root','path'])},
   {name:'read_audio',description:'Decode bounded audio window from media into inline PCM16 WAV, with actual PTS coverage and hashes. No model processing.',inputSchema:schema({...common,start:{type:'number',minimum:0,maximum:600},duration:{type:'number',minimum:0.01,maximum:10},sampleRate:{enum:[16000,24000,48000]},channels:{enum:[1,2]},inline:{type:'boolean',description:'Set false to return metadata and hash only'}},['root','path'])}
-].map(t=>({...t,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}}));
+].map(t=>({...t,annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:t.name!=='list_media',openWorldHint:false}}));
 const textBlock=x=>({type:'text',text:JSON.stringify(x)});
 function verifyArgs(tool,args){
   if(!args||typeof args!=='object'||Array.isArray(args))throw Error('Arguments must be an object');

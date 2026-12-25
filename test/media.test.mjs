@@ -103,6 +103,28 @@ test('real MCP stdio initialize, list, image/audio calls and invalid args',async
   assert.equal(init.result.protocolVersion,'2025-11-25');assert.ok(init.result.capabilities.tools);
   cp.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
   assert.equal((await send('tools/list')).result.tools.length,5);
+  const listing=path.join(root,'pagination');fs.mkdirSync(listing);
+  const expected=Array.from({length:515},(_,i)=>String(i).padStart(3,'0')+'.wav');
+  for(const name of [...expected].reverse())fs.writeFileSync(path.join(listing,name),'');
+  const page=async(args)=>{const r=await send('tools/call',{name:'list_media',arguments:{root:'r1',path:'pagination',limit:100,...args}});return {err:r.result.isError,body:JSON.parse(r.result.content[0].text)};};
+  let result=await page({});assert.equal(result.err,undefined);assert.equal(result.body.scanning,true);
+  const first=result.body.nextCursor;
+  assert.ok((await page({cursor:first,path:'..'})).err);
+  assert.ok((await page({cursor:first,path:''})).err);
+  assert.ok((await page({cursor:first,limit:101})).err);
+  const names=[];
+  for(let n=0;n<10;n++){
+    const {entries,nextCursor,truncated,scanned}=result.body;
+    assert.ok(scanned<=500 && entries.length<=100);assert.equal(!!nextCursor,truncated);
+    names.push(...entries.map(e=>e.path));if(!nextCursor)break;
+    result=await page({cursor:nextCursor});assert.equal(result.err,undefined);
+  }
+  assert.deepEqual(names,expected.map(name=>'pagination/'+name));
+  assert.ok((await page({cursor:first})).err);
+  const open=(await page({})).body.nextCursor;
+  fs.writeFileSync(path.join(listing,'another.wav'),'');
+  const future=new Date(Date.now()+2000);fs.utimesSync(listing,future,future);
+  assert.ok((await page({cursor:open})).err);
   const a=await send('tools/call',{name:'read_frame',arguments:{root:'r1',path:'fixture.mp4',at:0.35}});
   assert.equal(a.result.isError,undefined,JSON.stringify(a.result.content[0]));assert.equal(a.result.content[1].type,'image');
   const m=JSON.parse(a.result.content[0].text);assert.equal(m.imageSha256,sha(Buffer.from(a.result.content[1].data,'base64')));
